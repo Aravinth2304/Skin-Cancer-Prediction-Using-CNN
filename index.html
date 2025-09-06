@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skin Cancer Detection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: url('background.jpg') no-repeat center center fixed;
+            background-size: cover;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+    <div class="bg-white shadow-lg rounded-lg p-8 w-full max-w-lg">
+        <h2 class="text-2xl font-bold text-center text-gray-800 mb-4">Skin Cancer Detection</h2>
+        
+        <!-- Image Preview -->
+        <div class="flex justify-center mb-4">
+            <img id="imagePreview" class="w-48 h-48 object-cover border rounded-lg hidden" />
+        </div>
+
+        <!-- Upload Section -->
+        <input type="file" id="imageUpload" accept="image/*" class="mb-4 w-full p-2 border rounded-md">
+
+        <!-- Buttons -->
+        <button onclick="uploadImage()" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition">
+            Predict
+        </button>
+
+        <!-- Prediction Result -->
+<div id="result" class="mt-4 text-center text-gray-800 backdrop-blur-md bg-white/10 border border-white/30 p-4 rounded-lg hidden">
+    <h3 class="text-lg font-semibold">🔍 Predicted Condition: <span id="prediction"></span></h3>
+    <p class="text-gray-700">📊 Confidence: <span id="confidence"></span>%</p>
+    
+    <!-- Disease Details -->
+    <div id="disease-info" class="mt-4 p-4 bg-gray-100 rounded-lg hidden">
+        <h4 class="text-lg font-bold">📝 Description:</h4>
+        <p id="description" class="text-gray-700"></p>
+
+        <h4 class="text-lg font-bold mt-2">💡 Medical Advice:</h4>
+        <p id="advice" class="text-gray-700"></p>
+    </div>
+
+    <!-- Clear Data Button (Below Medical Advice) -->
+    <button id="clearButton" onclick="clearData()" class="w-full bg-gray-500 text-white py-2 rounded-md hover:bg-gray-600 transition mt-4 hidden">
+        Clear Data
+    </button>
+</div>
+
+    </div>
+
+    <script>
+        // Disease Information
+        const diseaseInfo = {
+            "Actinic keratoses": {
+                "description": "A rough, scaly patch on the skin caused by years of sun exposure. It can develop into skin cancer if untreated.",
+                "advice": "Consult a dermatologist for cryotherapy or topical treatments. Use sunscreen daily."
+            },
+            "Basal cell carcinoma": {
+                "description": "A common skin cancer that appears as a pearly or waxy bump, often on sun-exposed areas like the face and neck.",
+                "advice": "Seek immediate medical attention. Treatment options include surgery, radiation, or topical medication."
+            },
+            "Benign keratosis-like lesions": {
+                "description": "Non-cancerous growths that appear as scaly or warty patches. Often caused by aging and sun exposure.",
+                "advice": "Usually harmless but can be removed for cosmetic reasons. Regular skin checkups are recommended."
+            },
+            "Dermatofibroma": {
+                "description": "A firm, raised bump on the skin, often brownish or red, caused by an overgrowth of fibrous tissue.",
+                "advice": "Usually harmless but can be removed if painful. Monitor for changes in size or color."
+            },
+            "Melanoma": {
+                "description": "A dangerous form of skin cancer that can spread rapidly. It appears as an irregularly shaped, dark mole with uneven edges.",
+                "advice": "Seek urgent medical attention. Early detection is crucial for treatment success."
+            },
+            "Melanocytic nevi": {
+                "description": "Commonly known as moles. Most are harmless but can develop into melanoma over time.",
+                "advice": "Monitor for changes in shape, color, or size. Regular dermatology checkups are advised."
+            },
+            "Vascular lesions": {
+                "description": "Abnormal blood vessels on the skin, appearing as red or purple marks. Can be birthmarks or caused by aging.",
+                "advice": "Generally harmless but can be treated with laser therapy if necessary."
+            }
+        };
+
+        // Display Image Preview
+        document.getElementById("imageUpload").addEventListener("change", function(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imgPreview = document.getElementById("imagePreview");
+                    imgPreview.src = e.target.result;
+                    imgPreview.classList.remove("hidden");
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Upload Image and Get Prediction
+        async function uploadImage() {
+            const fileInput = document.getElementById("imageUpload");
+            if (fileInput.files.length === 0) {
+                alert("Please select an image first.");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+
+            try {
+                const response = await fetch("http://127.0.0.1:8000/predict", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error("Prediction failed.");
+                }
+
+                const data = await response.json();
+                const predictedCondition = data.prediction;
+                const confidence = (data.confidence * 100).toFixed(2);
+
+                // Update UI with prediction results
+                document.getElementById("prediction").textContent = predictedCondition;
+                document.getElementById("confidence").textContent = confidence;
+                document.getElementById("result").classList.remove("hidden");
+                document.getElementById("clearButton").classList.remove("hidden"); // Show the Clear Data button
+
+                // Show disease information
+                if (diseaseInfo[predictedCondition]) {
+                    document.getElementById("description").textContent = diseaseInfo[predictedCondition]["description"];
+                    document.getElementById("advice").textContent = diseaseInfo[predictedCondition]["advice"];
+                    document.getElementById("disease-info").classList.remove("hidden");
+                }
+
+            } catch (error) {
+                alert("Error: " + error.message);
+            }
+        }
+
+        // Clear Data Function
+        function clearData() {
+            document.getElementById("imageUpload").value = "";
+            document.getElementById("imagePreview").classList.add("hidden");
+            document.getElementById("result").classList.add("hidden");
+            document.getElementById("disease-info").classList.add("hidden");
+            document.getElementById("clearButton").classList.add("hidden"); // Hide the Clear Data button
+        }
+    </script>
+</body>
+</html>
